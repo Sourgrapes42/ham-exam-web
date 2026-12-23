@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
+import type { MouseEvent } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
@@ -36,21 +38,42 @@ export default function Home() {
     };
   }, [versionId, bank]);
 
-  // Prefetch routes when current bank is available
-  useEffect(() => {
-    if (!isAvailable || !versionId) return;
-    const practiceHref = `/practice?version=${versionId}&bank=${bank}`;
-    const examHref = `/exam?version=${versionId}&bank=${bank}`;
-    try {
-      router.prefetch(practiceHref);
-      router.prefetch(examHref);
-    } catch {
-      // ignore
-    }
-  }, [router, versionId, bank, isAvailable]);
-  function showWarn(msg: string) {
-    setWarnText(msg);
-    setWarnOpen(true);
+ // Prefetch routes when current bank is available
+ useEffect(() => {
+   if (!isAvailable || !versionId) return;
+   const practiceHref = `/practice?version=${versionId}&bank=${bank}`;
+    const drillHref = `/drill?version=${versionId}&bank=${bank}`;
+   const examHref = `/exam?version=${versionId}&bank=${bank}`;
+   try {
+     router.prefetch(practiceHref);
+      router.prefetch(drillHref);
+     router.prefetch(examHref);
+   } catch {
+     // ignore
+   }
+ }, [router, versionId, bank, isAvailable]);
+ function showWarn(msg: string) {
+   setWarnText(msg);
+   setWarnOpen(true);
+ }
+  // 模式按钮通用交互：悬停预取，题库不可用时拦截并提示
+  function modeLinkProps(pathname: string) {
+    return {
+      onMouseEnter: () => {
+        if (!isAvailable || !versionId) return;
+        try {
+          router.prefetch(`${pathname}?version=${versionId}&bank=${bank}`);
+        } catch {
+          // ignore
+        }
+      },
+      onClick: (e: MouseEvent) => {
+        if (!isAvailable || !versionId) {
+          e.preventDefault();
+          showWarn(`题库 ${bank} 暂不可用或为空，请先构建数据集`);
+        }
+      },
+    };
   }
   return (
     <main className="container mx-auto px-4 py-10 max-w-3xl">
@@ -68,43 +91,28 @@ export default function Home() {
           />
 
 
-          <div className="flex gap-3 relative">
+          <div className="space-y-3 relative">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Button asChild disabled={checking || !versionId} {...modeLinkProps("/practice")}>
+                <Link href={{ pathname: "/practice", query: { version: versionId, bank } }}>开始学习</Link>
+              </Button>
+              <Button asChild disabled={checking || !versionId} {...modeLinkProps("/drill")}>
+                <Link href={{ pathname: "/drill", query: { version: versionId, bank } }}>开始练习</Link>
+              </Button>
+              <Button asChild variant="secondary" disabled={checking || !versionId} {...modeLinkProps("/exam")}>
+                <Link href={{ pathname: "/exam", query: { version: versionId, bank } }}>开始模拟考试</Link>
+              </Button>
+            </div>
             <Button
               asChild
+              variant="outline"
               disabled={checking || !versionId}
-              onMouseEnter={() => {
-                if (!isAvailable || !versionId) return;
-                try {
-                  router.prefetch(`/practice?version=${versionId}&bank=${bank}`);
-                } catch {}
-              }}
-              onClick={(e) => {
-                if (!isAvailable || !versionId) {
-                  e.preventDefault();
-                  showWarn(`题库 ${bank} 暂不可用或为空，请先构建数据集`);
-                }
-              }}
+              className="w-full"
             >
-              <Link href={{ pathname: "/practice", query: { version: versionId, bank } }}>开始练习</Link>
-            </Button>
-            <Button
-              asChild
-              variant="secondary"
-              disabled={checking || !versionId}
-              onMouseEnter={() => {
-                if (!isAvailable || !versionId) return;
-                try {
-                  router.prefetch(`/exam?version=${versionId}&bank=${bank}`);
-                } catch {}
-              }}
-              onClick={(e) => {
-                if (!isAvailable || !versionId) {
-                  e.preventDefault();
-                  showWarn(`题库 ${bank} 暂不可用或为空，请先构建数据集`);
-                }
-              }}
-            >
-              <Link href={{ pathname: "/exam", query: { version: versionId, bank } }}>开始模拟考试</Link>
+              <Link href={{ pathname: "/wrong", query: { version: versionId, bank } }}>
+                <BookOpen className="mr-2 h-4 w-4" />
+                错题本
+              </Link>
             </Button>
             <Bubble open={warnOpen} onOpenChange={setWarnOpen}>{warnText}</Bubble>
           </div>
