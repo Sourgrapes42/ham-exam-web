@@ -2,6 +2,7 @@
   "name": "exam-web",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "next dev --turbopack",
     "prebuild": "node ./scripts/build-dataset.mjs && node ./scripts/generate-pwa-icons.mjs",

@@ -1,0 +1,12 @@
+// Cloudflare Workers 静态资源部署配置
+// 部署命令：npx wrangler deploy （产物为 next build 静态导出的 out/）
+{
+  "name": "ham-exam-web",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./out",
+    // 多页静态站点：/exam 等路径自动映射到 exam.html（默认行为），
+    // 未命中路径时返回 out/404.html 并带 404 状态码
+    "not_found_handling": "404-page"
+  },
+}
