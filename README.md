@@ -57,6 +57,29 @@ pnpm start
 
 使用 npm 时，以 `npm ci` 安装，并将上面的 `pnpm` 脚本命令替换为 `npm run`；类型检查使用 `npx tsc --noEmit`。
 
+### 本地安装为 PWA 应用
+
+项目内置 PWA 支持（manifest + Workbox service worker + 版本更新提示）。生产构建为静态站点（`out/`），PWA 安装要求**安全上下文**（`localhost` 或 HTTPS），因此提供两种本地伺服方式：
+
+```bash
+# 先构建静态产物（prebuild 会自动构建题库与 PWA 图标）
+pnpm build
+
+# 方式一：本机浏览器安装（http://localhost 视为安全上下文）
+pnpm serve            # http://localhost:3000
+
+# 方式二：局域网设备（手机/平板）安装（自签 HTTPS，证书位于 .pwa-certs/）
+pnpm serve:https      # https://<本机IP>:3443
+```
+
+安装步骤：
+
+- **Android（Chrome）**：访问站点 → 浏览器菜单 →「安装应用 / 添加到主屏幕」
+- **iOS（Safari）**：访问站点 → 分享 →「添加到主屏幕」
+- **桌面（Chrome/Edge）**：地址栏右侧「安装」图标 → 安装
+
+自签 HTTPS 首次访问需在浏览器中手动确认继续访问；正式部署推荐 Cloudflare Pages 等支持 HTTPS 的静态托管（`output: "export"` 产物可直接上传 `out/` 目录）。应用有新版本发布后，站内会弹出「发现新版本」提示，点击即可更新。
+
 ### 依赖升级说明
 
 - Next.js 16.3.8、React 19.3.0、Tailwind CSS 4.3.3，开发使用 Turbopack。
@@ -89,6 +112,7 @@ node ./scripts/build-dataset.mjs
 ## 快捷键
 
 - `← / →` - 上一题 / 下一题
+- 移动端在题目区域**左右滑动**即可切换上一题 / 下一题（学习、练习、考试页均支持）
 - `1-9` - 选择对应选项（单选题）
 - `Enter` - 学习模式打开搜索；练习模式提交判题 / 进入下一题
 

@@ -2,6 +2,8 @@
   "name": "业余无线电执照考试模拟练习",
   "short_name": "无线电考试",
   "description": "业余无线电执照考试模拟练习 | 2025年10月题库",
+  "id": "/",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

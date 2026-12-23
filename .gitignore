@@ -85,3 +85,6 @@ Icon
 
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
+
+# PWA self-signed certs (local install only)
+.pwa-certs/

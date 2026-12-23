@@ -8,6 +8,8 @@
     "prebuild": "node ./scripts/build-dataset.mjs && node ./scripts/generate-pwa-icons.mjs",
     "build": "next build --webpack",
     "start": "next start",
+    "serve": "node ./scripts/serve-static.mjs",
+    "serve:https": "HTTPS=1 PORT=3443 node ./scripts/serve-static.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
