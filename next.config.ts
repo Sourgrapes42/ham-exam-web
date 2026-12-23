@@ -5,26 +5,10 @@ const isDev = process.env.NODE_ENV === "development";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  async headers() {
-    return [
-      {
-        source: "/sw.js",
-        headers: [
-          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          { key: "Pragma", value: "no-cache" },
-          { key: "Expires", value: "0" },
-        ],
-      },
-      {
-        source: "/manifest.json",
-        headers: [
-          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          { key: "Pragma", value: "no-cache" },
-          { key: "Expires", value: "0" },
-        ],
-      },
-    ];
-  },
+  // 静态导出：构建产物输出到 out/，可直接部署到 Cloudflare Pages 等纯静态托管
+  output: "export",
+  // 静态导出不支持 next/image 内置图片优化服务，直接输出原始图片
+  images: { unoptimized: true },
 };
 
 const pwa = withPWA({

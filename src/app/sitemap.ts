@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+// 静态导出（output: "export"）要求元数据路由显式声明为静态
+export const dynamic = "force-static";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ham-exam.iots.vip";
   const currentDate = new Date();
@@ -31,4 +34,3 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 }
-
