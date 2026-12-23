@@ -18,6 +18,7 @@ import { MessageDialog } from "@/components/common/MessageDialog";
 import { Button } from "@/components/ui/button";
 import { useNoSiteFooter } from "@/hooks/useNoSiteFooter";
 import { useQuestionShortcuts } from "@/hooks/useQuestionShortcuts";
+import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { questionKey } from "@/lib/question-key";
 import {
   judgeAnswer,
@@ -96,6 +97,24 @@ function DrillClient() {
     applySaved,
     reset,
   } = useDrillStore();
+
+  // 滑动切题：先取消"答对自动下一题"计时器，避免连续跳两题
+  function cancelAutoNextTimer() {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+  }
+  const swipeRef = useSwipeNavigation({
+    onSwipeLeft: () => {
+      cancelAutoNextTimer();
+      nextQuestion();
+    },
+    onSwipeRight: () => {
+      cancelAutoNextTimer();
+      prevQuestion();
+    },
+  });
 
   // 全库题目 → 下标映射（key 稳定基于全库位置）
   const indexOfAll = useMemo(() => {
@@ -382,7 +401,7 @@ function DrillClient() {
   if (!questions.length) return <div className="p-6">题库暂不可用或为空</div>;
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
+    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
       <DrillResumeDialog
         open={resumeOpen}
         onOpenChange={setResumeOpen}

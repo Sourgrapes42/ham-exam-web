@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { BottomBar } from "@/components/exam/bottom-bar";
 import { useNoSiteFooter } from "@/hooks/useNoSiteFooter";
 import { useQuestionShortcuts } from "@/hooks/useQuestionShortcuts";
+import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { QuestionProgressHeader } from "@/components/common/question-progress-header";
 import { PracticeResumeDialog } from "@/components/practice/PracticeResumeDialog";
 import { PracticeSettingsDialog } from "@/components/practice/PracticeSettingsDialog";
@@ -74,6 +75,9 @@ function PracticeClient() {
     reset,
     applySavedState,
   } = usePracticeStore();
+
+  // 移动端左右滑动切题
+  const swipeRef = useSwipeNavigation({ onSwipeLeft: nextQuestion, onSwipeRight: prevQuestion });
 
   // Load questions for the bank
   useEffect(() => {
@@ -297,7 +301,7 @@ function PracticeClient() {
   if (!questions.length) return <div className="p-6">题库暂不可用或为空</div>;
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
+    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
       <PracticeResumeDialog
         open={resumeOpen}
         onOpenChange={setResumeOpen}

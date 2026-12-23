@@ -6,6 +6,7 @@ import { loadQuestionsWithVersion, shuffle, type QuestionBank } from "@/lib/load
 import type { QuestionVersionId } from "@/types/question-bank";
 import type { QuestionItem } from "@/types/question";
 import { QuestionCard } from "@/components/exam/question-card";
+import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
 
@@ -92,6 +93,9 @@ function ExamClient() {
     loadSavedState,
     reset: resetExam,
   } = useExamStore();
+
+  // 移动端左右滑动切题（交卷后仍可滑动回看）
+  const swipeRef = useSwipeNavigation({ onSwipeLeft: nextQuestion, onSwipeRight: prevQuestion });
 
   const currentQuestion = useMemo(() => questions[currentIndex], [questions, currentIndex]);
   const answeredCount = useMemo(() => {
@@ -345,7 +349,7 @@ function ExamClient() {
   if (!questions.length) return <div className="p-6" role="alert">题库暂不可用或为空</div>;
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-28 sm:pb-20">
+    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-28 sm:pb-20">
       <QuestionProgressHeader
         percent={percent}
         right={
