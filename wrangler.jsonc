@@ -1,12 +1,13 @@
 // Cloudflare Workers 部署配置
-// 部署命令：npx wrangler deploy（产物为 next build 静态导出的 out/ + worker/index.ts API）
+// 部署命令：npx wrangler deploy（产物为 next build 静态导出的 out/ + server/index.ts API）
+// 注意：API 入口不要放在 worker/ 目录，next-pwa 会把该目录识别为它的 custom worker 并打包进浏览器 SW
 //
 // 首次部署前需要创建 D1 数据库并回填 database_id：
 //   npx wrangler d1 create ham-exam
 //   npx wrangler d1 migrations apply ham-exam --remote
 {
   "name": "ham-exam-web",
-  "main": "worker/index.ts",
+  "main": "server/index.ts",
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./out",
