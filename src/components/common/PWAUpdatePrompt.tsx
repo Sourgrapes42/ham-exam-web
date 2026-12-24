@@ -1,21 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
-// Detect when a new service worker is waiting and prompt user to reload to get the latest content
+/**
+ * 检测到 waiting service worker 时提示用户更新。
+ * 「立即更新」发送 SKIP_WAITING 消息后**不直接 reload**：等待新 SW
+ * 真正接管页面（controllerchange 事件）再刷新。直接 reload 会打断
+ * skipWaiting 流程，waiting 状态原样保留，提示会无限重现。
+ */
 export function PWAUpdatePrompt() {
   const [open, setOpen] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const updateRequestedRef = useRef(false);
+  const reloadingRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
-    // The controllerchange event is too broad and can cause a flash of the prompt.
-    // It's better to handle the reload manually after the user clicks the update button.
-
     let removeVisibility: (() => void) | undefined;
+
+    // 新 SW 调用 skipWaiting() + clientsClaim() 后触发 controllerchange：
+    // 此时刷新才是安全的。仅在用户明确点击过「立即更新」时刷新，
+    // 避免首次注册（controller 从无到有）误触发无限刷新。
+    const onControllerChange = () => {
+      if (!updateRequestedRef.current || reloadingRef.current) return;
+      reloadingRef.current = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+
     navigator.serviceWorker.ready
       .then((reg) => {
         // proactively check for update when page becomes visible
@@ -52,21 +67,25 @@ export function PWAUpdatePrompt() {
       .catch(() => {});
 
     return () => {
-      if (removeVisibility) removeVisibility();
+      navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+      removeVisibility?.();
     };
   }, []);
 
   function reloadWithNewSW() {
-    if (!waitingWorker) return;
-    // Tell the SW to skip waiting and activate immediately
+    const worker = waitingWorker;
+    if (!worker) return;
+    // 标记用户已请求更新：controllerchange 后由监听器负责刷新
+    updateRequestedRef.current = true;
     try {
-      waitingWorker.postMessage({ type: "SKIP_WAITING" });
+      worker.postMessage({ type: "SKIP_WAITING" });
     } catch {}
-    try {
-      waitingWorker.postMessage({ type: "skip-waiting" });
-    } catch {}
-    // Reload the page to apply the update
-    window.location.reload();
+    // 兜底：若 3 秒后仍未接管（消息异常丢失），退化为直接刷新
+    window.setTimeout(() => {
+      if (reloadingRef.current) return;
+      reloadingRef.current = true;
+      window.location.reload();
+    }, 3000);
   }
 
   return (
@@ -84,5 +103,3 @@ export function PWAUpdatePrompt() {
     </Dialog>
   );
 }
-
-
