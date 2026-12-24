@@ -66,6 +66,7 @@ export function SwipeDeck({
     <div className={cn("overflow-x-hidden", className)}>
       <AnimatePresence initial={false} custom={direction} mode="wait">
         <motion.div
+          className="space-y-4"
           key={index}
           custom={direction}
           variants={variants}
@@ -74,6 +75,7 @@ export function SwipeDeck({
           exit="exit"
 
           drag="x"
+          dragDirectionLock
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.26}
           onDragEnd={(_, info) => {
