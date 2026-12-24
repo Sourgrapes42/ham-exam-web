@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import "./globals.css";
 import { PWAUpdatePrompt } from "@/components/common/PWAUpdatePrompt";
 import { PWARegister } from "@/components/common/PWARegister";
@@ -18,11 +20,56 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/**
+ * 构建内联 manifest（data URL）。
+ * 站点受 Cloudflare Access 保护时，Chrome 获取 /manifest.json 与图标文件
+ * 的请求不带会话 cookie，会被 Access 重定向到登录页（CORS 报错），导致 PWA
+ * 无法安装。将 manifest 与图标以 data URL 内联进 HTML（HTML 本身已通过
+ * Access），彻底绕开这两个请求；Service Worker 脚本请求自带同源凭据，不受影响。
+ */
+function buildManifestHref(): string {
+  try {
+    const icon192 = readFileSync(path.resolve(process.cwd(), "public/pwa-icon-192.png")).toString("base64");
+    const icon512 = readFileSync(path.resolve(process.cwd(), "public/pwa-icon-512.png")).toString("base64");
+    const manifest = {
+      name: "业余无线电执照考试模拟练习",
+      short_name: "无线电考试",
+      description: "业余无线电执照考试模拟练习 | 2025年10月题库",
+      id: "/",
+      scope: "/",
+      start_url: "/",
+      display: "standalone",
+      background_color: "#ffffff",
+      theme_color: "#ffffff",
+      icons: [
+        {
+          src: `data:image/png;base64,${icon192}`,
+          sizes: "192x192",
+          type: "image/png",
+          purpose: "any maskable",
+        },
+        {
+          src: `data:image/png;base64,${icon512}`,
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "any maskable",
+        },
+      ],
+    };
+    return `data:application/manifest+json;base64,${Buffer.from(JSON.stringify(manifest)).toString("base64")}`;
+  } catch {
+    // 图标读取失败时回退到静态文件（非 Access 部署场景）
+    return "/manifest.json";
+  }
+}
+
+const MANIFEST_HREF = buildManifestHref();
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "业余无线电执照考试模拟练习",
   description: "业余无线电执照考试模拟练习| 2025年10月题库",
-  manifest: "/manifest.json",
+  manifest: MANIFEST_HREF,
   icons: {
     icon: "/pwa-icon.svg",
     shortcut: "/pwa-icon.svg",
