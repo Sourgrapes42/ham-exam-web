@@ -1,5 +1,7 @@
 allowBuilds:
   unrs-resolver: true
+  esbuild: true
+  workerd: true
 
 overrides:
   workbox-build: 7.4.1

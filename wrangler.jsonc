@@ -1,12 +1,32 @@
-// Cloudflare Workers 静态资源部署配置
-// 部署命令：npx wrangler deploy （产物为 next build 静态导出的 out/）
+// Cloudflare Workers 部署配置
+// 部署命令：npx wrangler deploy（产物为 next build 静态导出的 out/ + worker/index.ts API）
+//
+// 首次部署前需要创建 D1 数据库并回填 database_id：
+//   npx wrangler d1 create ham-exam
+//   npx wrangler d1 migrations apply ham-exam --remote
 {
   "name": "ham-exam-web",
-  "compatibility_date": "2026-12-23",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./out",
     // 多页静态站点：/exam 等路径自动映射到 exam.html（默认行为），
     // 未命中路径时返回 out/404.html 并带 404 状态码
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // /api/* 始终由 worker 处理（数据同步接口），其余请求走静态资产
+    "run_worker_first": ["/api/*"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ham-exam",
+      "database_id": "ca6745e1-4d30-4352-9d39-d8684d4595eb"
+    }
+  ],
+  "vars": {
+    // 可选（推荐）：配置后 worker 会对 CF Access JWT 验签（含 aud 校验），
+    // 不配置则仅解码 JWT 取身份（请求已由 Access 网关验证）。
+    // "ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com",
+    // "ACCESS_AUD": "your-access-application-aud-tag"
+  }
 }

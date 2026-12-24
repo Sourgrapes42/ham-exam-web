@@ -20,6 +20,7 @@
 - **📕 错题本**：按题库收录错题（错误次数、上次作答），支持逐题/整体重练，答对后自动移出
 - **🔍 智能搜索**：题号和关键词搜索（学习模式）
 - **📱 照片处理**：报名照片尺寸调整工具
+- **☁️ 云端同步**：基于 Cloudflare Access 身份，练习/学习进度、错题本、收藏、考试进度自动同步到 D1，多端共享
 
 ### 用户体验
 - **⌨️ 键盘快捷键**：方向键切换题目，数字键选择选项
@@ -79,6 +80,41 @@ pnpm serve:https      # https://<本机IP>:3443
 - **桌面（Chrome/Edge）**：地址栏右侧「安装」图标 → 安装
 
 自签 HTTPS 首次访问需在浏览器中手动确认继续访问；正式部署推荐 Cloudflare Pages 等支持 HTTPS 的静态托管（`output: "export"` 产物可直接上传 `out/` 目录）。应用有新版本发布后，站内会弹出「发现新版本」提示，点击即可更新。
+
+## 数据云端同步（CF D1 + Access）
+
+当站点通过 Cloudflare Access 保护并以 Workers 部署（`wrangler deploy`，静态资产 + `/api/*` 由 worker 处理）时，各端数据自动同步到 D1 数据库，按 Access 登录身份隔离、多端共享。
+
+首次部署前一次性配置：
+
+```bash
+# 1. 登录 Cloudflare 并创建 D1 数据库
+npx wrangler login
+npx wrangler d1 create ham-exam
+
+# 2. 将上一步输出的 database_id 填入 wrangler.jsonc 的 d1_databases[0].database_id
+
+# 3. 应用数据库迁移（创建 user_kv 与 user_kv_tombstones 表）
+pnpm db:migrate        # 即 wrangler d1 migrations apply ham-exam --remote
+
+# 4. 提交推送，CI 自动构建并部署
+```
+
+可选（推荐）：在 `wrangler.jsonc` 的 `vars` 中配置 `ACCESS_TEAM_DOMAIN`（形如 `your-team.cloudflareaccess.com`）与 `ACCESS_AUD`（Access 应用的 aud 标签），worker 将对 `Cf-Access-Jwt-Assertion` 验签并校验 aud；未配置时仅解码 JWT 取身份（请求已由 Access 网关验证）。
+
+同步行为：
+
+- **同步范围**：练习进度（`drill:*`）、学习进度（`practice:*`）、错题本（`wrongbook:*`）、收藏（`favorites:*`）、考试进度（`exam:savedState:*`）及部分偏好（顺序/自动下一题等）
+- **多设备合并**：时间戳一律由服务端生成（规避设备时钟偏差）；
+  - 错题本：字段级合并——错误次数、最后答错时间取最大，答错与掌握状态跨设备正确叠加
+  - 收藏：增删均跨设备传播（addedAt/removedAt 合并）
+  - 练习/学习/考试进度：按已完成题数比较，进度大者赢，交替使用不会倒退
+  - 清空错题本、重新开始练习等删除操作通过墓碑跨设备生效
+- **加载时机**：页面数据加载前先完成「拉取合并」，本地较新会自动回推
+- **覆盖提示**：检测到云端数据覆盖本地时，页面底部会提示刷新加载
+- **优雅降级**：API 不可用（本地 `pnpm dev`、未登录、离线）时自动退回纯本地存储，功能不受影响
+
+注意：`wrangler.jsonc` 中的 `database_id` 为占位值时请勿触发 CI 部署（D1 绑定会失败），先完成上面的配置步骤。
 
 ### 依赖升级说明
 

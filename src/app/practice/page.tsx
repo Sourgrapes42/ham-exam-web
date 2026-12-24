@@ -13,6 +13,7 @@ import { BottomBar } from "@/components/exam/bottom-bar";
 import { useNoSiteFooter } from "@/hooks/useNoSiteFooter";
 import { useQuestionShortcuts } from "@/hooks/useQuestionShortcuts";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { initCloudSync } from "@/lib/cloud-sync";
 import { QuestionProgressHeader } from "@/components/common/question-progress-header";
 import { PracticeResumeDialog } from "@/components/practice/PracticeResumeDialog";
 import { PracticeSettingsDialog } from "@/components/practice/PracticeSettingsDialog";
@@ -83,6 +84,8 @@ function PracticeClient() {
   useEffect(() => {
     let cancelled = false;
     const loadQuestions = async () => {
+      // 先完成云端同步，避免读到过期的本地数据
+      await initCloudSync();
       const version = versionParam || undefined;
       try {
         const qs = await loadQuestionsWithVersion(version, bankParam, { strict: true });

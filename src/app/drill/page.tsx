@@ -44,6 +44,7 @@ import {
 } from "@/lib/drill-storage";
 import { countUnmastered, getUnmastered, recordCorrect, recordWrong } from "@/lib/wrong-book";
 import { loadFavorites, toggleFavorite as toggleFavoriteInStorage } from "@/lib/favorites";
+import { initCloudSync } from "@/lib/cloud-sync";
 
 const SCOPE_LABELS: Record<DrillScope, string> = {
   all: "全部题目",
@@ -136,6 +137,8 @@ function DrillClient() {
     let cancelled = false;
     const load = async () => {
       try {
+        // 先完成云端同步，避免读到过期的本地数据
+        await initCloudSync();
         const qs = await loadQuestionsWithVersion(version, bankParam, { strict: true });
         if (cancelled) return;
         const noResume = loadNoResumeDrill(bankParam, version);

@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { PWAUpdatePrompt } from "@/components/common/PWAUpdatePrompt";
 import { PWARegister } from "@/components/common/PWARegister";
+import { CloudSync } from "@/components/common/CloudSync";
 import { ConditionalNavigation } from "@/components/common/ConditionalNavigation";
 import { ThemeProvider, ThemeScript } from "@/components/common/theme-provider";
 
@@ -86,6 +87,7 @@ export default function RootLayout({
           />
           <PWAUpdatePrompt />
           <PWARegister />
+          <CloudSync />
           <ConditionalNavigation />
           <main className="flex-1">{children}</main>
           <footer className="mt-8 border-t bg-secondary/40">

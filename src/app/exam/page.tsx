@@ -7,6 +7,7 @@ import type { QuestionVersionId } from "@/types/question-bank";
 import type { QuestionItem } from "@/types/question";
 import { QuestionCard } from "@/components/exam/question-card";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { initCloudSync } from "@/lib/cloud-sync";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
 
@@ -118,6 +119,8 @@ function ExamClient() {
   useEffect(() => {
     (async () => {
       try {
+        // 先完成云端同步，避免读到过期的本地数据
+        await initCloudSync();
         setLoading(true);
         const allQuestions = await loadQuestionsWithVersion(versionParam || undefined, bankParam, { strict: true });
         try {

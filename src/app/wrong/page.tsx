@@ -20,6 +20,7 @@ import {
 } from "@/lib/wrong-book";
 import type { DrillResult } from "@/lib/drill-storage";
 import { loadFavorites, toggleFavorite as toggleFavoriteInStorage } from "@/lib/favorites";
+import { initCloudSync } from "@/lib/cloud-sync";
 import { DrillQuestionCard } from "@/components/drill/DrillQuestionCard";
 import { ExplanationCard } from "@/components/common/ExplanationCard";
 import { MessageDialog } from "@/components/common/MessageDialog";
@@ -79,6 +80,8 @@ function WrongBookClient() {
     let cancelled = false;
     (async () => {
       try {
+        // 先完成云端同步，避免读到过期的本地数据
+        await initCloudSync();
         const qs = await loadQuestionsWithVersion(version, bankParam, { strict: false });
         if (cancelled) return;
         setBankQuestions(qs);
