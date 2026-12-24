@@ -376,9 +376,14 @@ function PracticeClient() {
 
       <BottomBar
         statsNode={
-            <>
-                题库：{bankParam} 类｜模式：{order === 'sequential' ? '顺序练习' : '随机练习'}｜进度：{currentIndex + 1} / {questions.length}
-            </>
+          <>
+            <span className="hidden sm:inline">
+              题库：{bankParam} 类｜模式：{order === 'sequential' ? '顺序练习' : '随机练习'}｜进度：{currentIndex + 1} / {questions.length}
+            </span>
+            <span className="sm:hidden">
+              {order === 'sequential' ? '顺序' : '随机'} · {currentIndex + 1}/{questions.length}
+            </span>
+          </>
         }
         left={
           <Button

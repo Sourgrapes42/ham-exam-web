@@ -16,26 +16,26 @@ export function Navigation() {
       href: "/",
       label: "首页",
       icon: Home,
-      description: "考试练习",
+      description: "练习",
     },
     {
       href: "/photo-processor",
       label: "照片处理",
       icon: Camera,
-      description: "报名照片",
+      description: "照片",
     },
     {
       href: "/profile",
       label: "个人",
       icon: User,
-      description: "同步与数据",
+      description: "我的",
     },
   ];
 
   return (
     <nav className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between gap-2">
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2 sm:h-16 sm:flex-nowrap sm:py-0">
           <Link href="/" className="flex items-center space-x-2">
             <div className="flex items-center space-x-2">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-card p-1 shadow-xs ring-1 ring-border">
@@ -62,7 +62,8 @@ export function Navigation() {
                   variant={isActive ? "default" : "ghost"}
                   size="sm"
                   asChild
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-1.5 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
+                  title={item.label}
                 >
                   <Link href={item.href}>
                     <Icon className="h-4 w-4" />

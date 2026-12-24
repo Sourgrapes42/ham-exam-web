@@ -53,7 +53,7 @@ export function DrillQuestionCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2">
           <span>
             第 {index + 1} / {total} 题
           </span>

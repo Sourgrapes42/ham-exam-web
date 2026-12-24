@@ -503,7 +503,16 @@ function DrillClient() {
       {submitted ? <ExplanationCard question={currentQuestion} /> : null}
 
       <BottomBar
-        statsNode={`题库：${bankParam} 类｜${SCOPE_LABELS[scope]}·${order === "random" ? "随机" : "顺序"}｜已判题：${stats.done} / ${questions.length}（答对 ${stats.correct} · 答错 ${stats.wrong}）｜错题本：${wrongBookCount} 题`}
+        statsNode={
+          <>
+            <span className="hidden sm:inline">
+              题库：{bankParam} 类｜{SCOPE_LABELS[scope]}·{order === "random" ? "随机" : "顺序"}｜已判题：{stats.done} / {questions.length}（答对 {stats.correct} · 答错 {stats.wrong}）｜错题本：{wrongBookCount} 题
+            </span>
+            <span className="sm:hidden">
+              已判 {stats.done}/{questions.length} · 对 {stats.correct} 错 {stats.wrong} · 错题本 {wrongBookCount}
+            </span>
+          </>
+        }
         left={
           <Button
             onClick={prevQuestion}
