@@ -59,7 +59,7 @@ export function toSyncTarget(storageKey: string): SyncTarget | null {
   return null;
 }
 
-function storageKeyOf(target: SyncTarget): string {
+export function storageKeyOf(target: SyncTarget): string {
   if (target.ns === "prefs") return target.key;
   const prefix = NS_TO_PREFIX[target.ns];
   return prefix ? `${prefix}${target.key}` : target.key;
@@ -119,6 +119,7 @@ const pendingPuts = new Map<string, PushEntry>();
 const pendingDeletes = new Map<string, SyncTarget>();
 let flushTimer: number | null = null;
 let flushBusy = false;
+let pullBusy = false;
 
 function enqueuePut(target: SyncTarget, value: string) {
   const storageKey = storageKeyOf(target);
@@ -228,70 +229,95 @@ let installed = false;
 export function initCloudSync(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   if (initPromise) return initPromise;
-  initPromise = doInit().catch(() => {
-    // API 不可用（本地开发 / 未登录 / 网络异常）：静默降级为纯本地
-  });
+  initPromise = pullNow()
+    .then(() => undefined)
+    .catch(() => {
+      // API 不可用（本地开发 / 未登录 / 网络异常）：静默降级为纯本地
+    });
   return initPromise;
 }
 
-async function doInit(): Promise<void> {
-  const res = await fetch(API_PATH, { credentials: "include" });
-  if (!res.ok) return; // 401 未通过 Access、404 本地开发等
-  const data = (await res.json()) as {
-    entries?: { ns: string; key: string; value: string; updatedAt: number }[];
-    tombstones?: { ns: string; key: string; deletedAt: number }[];
-  };
-  const entries = data.entries ?? [];
+async function pullNow(): Promise<SyncResult> {
+  if (pullBusy) return { overwrittenKeys: [], pushed: 0 };
+  pullBusy = true;
+  try {
+    const res = await fetch(API_PATH, { credentials: "include" });
+    if (!res.ok) return { overwrittenKeys: [], pushed: 0 }; // 401 未通过 Access、404 本地开发等
+    const data = (await res.json()) as {
+      entries?: { ns: string; key: string; value: string; updatedAt: number }[];
+      tombstones?: { ns: string; key: string; deletedAt: number }[];
+    };
+    const entries = data.entries ?? [];
 
-  const index = readTsIndex();
-  const overwrittenKeys: string[] = [];
-  const cloudKeys = new Set<string>();
+    const index = readTsIndex();
+    const overwrittenKeys: string[] = [];
+    const cloudKeys = new Set<string>();
 
-  for (const e of entries) {
-    const storageKey = storageKeyOf(e);
-    cloudKeys.add(storageKey);
-    const localTs = index[storageKey] ?? 0;
-    const localValue = origStorage.getItem.call(window.localStorage, storageKey);
-    if (e.updatedAt > localTs && localValue !== e.value) {
-      // 云端较新：覆盖本地（绕过写拦截，避免回推）
-      origStorage.setItem.call(window.localStorage, storageKey, e.value);
-      overwrittenKeys.push(storageKey);
-    }
-    if (e.updatedAt > (index[storageKey] ?? 0)) index[storageKey] = e.updatedAt;
-  }
-
-  // 墓碑：其他设备的删除（清空错题本 / 重开练习等）跨设备传播
-  for (const t of data.tombstones ?? []) {
-    const storageKey = storageKeyOf(t);
-    if (cloudKeys.has(storageKey)) continue; // 数据行与墓碑互斥，保险跳过
-    cloudKeys.add(storageKey);
-    const localTs = index[storageKey] ?? 0;
-    if (t.deletedAt > localTs) {
-      if (origStorage.getItem.call(window.localStorage, storageKey) !== null) {
-        origStorage.removeItem.call(window.localStorage, storageKey);
+    for (const e of entries) {
+      const storageKey = storageKeyOf(e);
+      cloudKeys.add(storageKey);
+      const localTs = index[storageKey] ?? 0;
+      const localValue = origStorage.getItem.call(window.localStorage, storageKey);
+      if (e.updatedAt > localTs && localValue !== e.value) {
+        // 云端较新：覆盖本地（绕过写拦截，避免回推）
+        origStorage.setItem.call(window.localStorage, storageKey, e.value);
         overwrittenKeys.push(storageKey);
       }
-      if (t.deletedAt > (index[storageKey] ?? 0)) index[storageKey] = t.deletedAt;
+      if (e.updatedAt > (index[storageKey] ?? 0)) index[storageKey] = e.updatedAt;
     }
-    // localTs > deletedAt：本地删除后又写入新数据，走下方回推（回推会清除墓碑）
-  }
 
-  // 云端缺失而本地存在的键（新设备 / 墓碑之后重新写入）：回推本地
-  const toPush: PushEntry[] = [];
-  for (const storageKey of collectLocalSyncKeys()) {
-    if (cloudKeys.has(storageKey)) continue;
-    const target = toSyncTarget(storageKey);
-    const value = origStorage.getItem.call(window.localStorage, storageKey);
-    if (target && value != null) {
-      toPush.push({ ...target, value });
+    // 墓碑：其他设备的删除（清空错题本 / 重开练习等）跨设备传播
+    for (const t of data.tombstones ?? []) {
+      const storageKey = storageKeyOf(t);
+      if (cloudKeys.has(storageKey)) continue; // 数据行与墓碑互斥，保险跳过
+      cloudKeys.add(storageKey);
+      const localTs = index[storageKey] ?? 0;
+      if (t.deletedAt > localTs) {
+        if (origStorage.getItem.call(window.localStorage, storageKey) !== null) {
+          origStorage.removeItem.call(window.localStorage, storageKey);
+          overwrittenKeys.push(storageKey);
+        }
+        if (t.deletedAt > (index[storageKey] ?? 0)) index[storageKey] = t.deletedAt;
+      }
+      // localTs > deletedAt：本地删除后又写入新数据，走下方回推（回推会清除墓碑）
     }
+
+    // 云端缺失而本地存在的键（新设备 / 墓碑之后重新写入）：回推本地
+    const toPush: PushEntry[] = [];
+    for (const storageKey of collectLocalSyncKeys()) {
+      if (cloudKeys.has(storageKey)) continue;
+      const target = toSyncTarget(storageKey);
+      const value = origStorage.getItem.call(window.localStorage, storageKey);
+      if (target && value != null) {
+        toPush.push({ ...target, value });
+      }
+    }
+
+    writeTsIndex(index);
+    if (toPush.length > 0) await putEntries(toPush, false);
+
+    if (overwrittenKeys.length > 0) {
+      window.dispatchEvent(new CustomEvent("cloudsync:overwritten", { detail: { keys: overwrittenKeys } }));
+    }
+    return { overwrittenKeys, pushed: toPush.length };
+  } finally {
+    pullBusy = false;
   }
+}
 
-  writeTsIndex(index);
-  if (toPush.length > 0) await putEntries(toPush, false);
+export type SyncResult = { overwrittenKeys: string[]; pushed: number };
 
-  if (overwrittenKeys.length > 0) {
-    window.dispatchEvent(new CustomEvent("cloudsync:overwritten", { detail: { keys: overwrittenKeys } }));
+/**
+ * 手动同步：先推送待写队列，再拉取合并。个人信息页等场景使用（可重复调用）。
+ */
+export async function syncNow(): Promise<SyncResult | null> {
+  if (typeof window === "undefined") return null;
+  await flushNow(false);
+  if (pullBusy) return null;
+  try {
+    return await pullNow();
+  } catch {
+    return null;
   }
 }
 

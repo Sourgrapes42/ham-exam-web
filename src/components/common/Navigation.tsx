@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Camera, Home, Moon, Sun } from "lucide-react";
+import { Camera, Home, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "@/components/common/theme-provider";
 import { Button } from "@/components/ui/button";
 
@@ -23,6 +23,12 @@ export function Navigation() {
       label: "照片处理",
       icon: Camera,
       description: "报名照片",
+    },
+    {
+      href: "/profile",
+      label: "个人",
+      icon: User,
+      description: "同步与数据",
     },
   ];
 

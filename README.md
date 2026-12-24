@@ -142,6 +142,7 @@ node ./scripts/build-dataset.mjs
 - `/practice?bank=A|B|C` - 学习模式（即时判题）
 - `/drill?bank=A|B|C` - 练习模式（提交判题、错题自动收录）
 - `/wrong?bank=A|B|C` - 错题本
+- `/profile` - 个人信息与云端数据管理（登录身份、同步状态、清空数据）
 - `/exam?bank=A|B|C` - 模拟考试
 - `/photo-processor` - 照片处理工具
 
