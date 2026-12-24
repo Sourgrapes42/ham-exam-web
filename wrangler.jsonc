@@ -2,7 +2,7 @@
 // 部署命令：npx wrangler deploy （产物为 next build 静态导出的 out/）
 {
   "name": "ham-exam-web",
-  "compatibility_date": "2025-12-01",
+  "compatibility_date": "2026-12-23",
   "assets": {
     "directory": "./out",
     // 多页静态站点：/exam 等路径自动映射到 exam.html（默认行为），
