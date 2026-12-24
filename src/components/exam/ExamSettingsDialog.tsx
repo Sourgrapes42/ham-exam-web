@@ -17,9 +17,11 @@ type Props = {
   onOpenChange: (v: boolean) => void;
   showExplanation?: boolean;
   onChangeShowExplanation?: (v: boolean) => void;
+  shuffleOptions?: boolean;
+  onChangeShuffleOptions?: (v: boolean) => void;
 };
 
-export function ExamSettingsDialog({ open, onOpenChange, showExplanation = true, onChangeShowExplanation }: Props) {
+export function ExamSettingsDialog({ open, onOpenChange, showExplanation = true, onChangeShowExplanation, shuffleOptions = true, onChangeShuffleOptions }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[520px]">
@@ -35,6 +37,14 @@ export function ExamSettingsDialog({ open, onOpenChange, showExplanation = true,
               onCheckedChange={(v) => onChangeShowExplanation?.(!!v)}
             />
             <Label htmlFor="exam-show-expl">显示答案解析（仅交卷后）</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="exam-shuffle-opts"
+              checked={!!shuffleOptions}
+              onCheckedChange={(v) => onChangeShuffleOptions?.(!!v)}
+            />
+            <Label htmlFor="exam-shuffle-opts">选项乱序（贴近真实考试：每题选项顺序随机）</Label>
           </div>
           <div className="space-y-2 text-sm">
             <div className="text-muted-foreground">快捷键</div>

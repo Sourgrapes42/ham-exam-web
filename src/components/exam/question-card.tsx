@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import type { QuestionItem } from "@/types/question";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
 import { arraysEqual, sorted } from "@/lib/utils";
+import { displayQuestion } from "@/lib/option-shuffle";
 import { PreviewableImage } from "@/components/common/PreviewableImage";
 
 type Props = {
@@ -19,6 +20,8 @@ type Props = {
   onChange: (keys: string[]) => void;
   showImmediateAnswer?: boolean;
   readOnly?: boolean;
+  /** 选项乱序（贴近真实 CRAC 机考）；默认关闭 */
+  shuffleOptions?: boolean;
 };
 
 export function QuestionCard({
@@ -29,9 +32,16 @@ export function QuestionCard({
   onChange,
   showImmediateAnswer,
   readOnly,
+  shuffleOptions,
 }: Props) {
   const isMultiple = question.type === "multiple";
   const baseId = useId();
+  // 按题目种子确定性乱序：同一题在任何会话/设备/刷新后顺序一致
+  const display = useMemo(
+    () => displayQuestion(question, shuffleOptions ?? false),
+    [question, shuffleOptions],
+  );
+  const options = display.options;
 
   // multi-select handled inline via onCheckedChange
 
@@ -78,7 +88,7 @@ export function QuestionCard({
         <div className="space-y-2">
           {isMultiple ? (
             <div className="grid gap-2">
-              {question.options.map((opt) => (
+              {options.map((opt) => (
                 <label key={`${index}-${opt.key}`} className="flex items-start gap-2">
                   <Checkbox
                     className="mt-1"
@@ -110,7 +120,7 @@ export function QuestionCard({
                 }
               }}
             >
-              {question.options.map((opt) => (
+              {options.map((opt) => (
                 <div key={opt.key} className="flex items-start gap-2">
                   <RadioGroupItem
                     className="mt-1"

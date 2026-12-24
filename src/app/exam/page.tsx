@@ -65,6 +65,7 @@ function ExamClient() {
   const [answerCardOpen, setAnswerCardOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "unanswered" | "flagged">("all");
   const [showExplanation, setShowExplanation] = useState<boolean>(true);
+  const [shuffleOptions, setShuffleOptions] = useState<boolean>(true);
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorText, setErrorText] = useState<string>("");
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -128,6 +129,7 @@ function ExamClient() {
           const v = window.localStorage.getItem(key);
           setFilter(v === "unanswered" || v === "flagged" ? v : "all");
           setShowExplanation(window.localStorage.getItem(`exam:showExplanation:${bankParam}`) !== "0");
+          setShuffleOptions(window.localStorage.getItem("exam:shuffleOptions") !== "0");
         } catch {}
         const saved = loadExamSavedStateWithVersion(bankParam, versionParam || undefined);
 
@@ -394,6 +396,7 @@ function ExamClient() {
         onChange={setCurrentAnswer}
         showImmediateAnswer={finished}
         readOnly={finished}
+        shuffleOptions={shuffleOptions}
       />
 
       {finished && showExplanation ? (
@@ -536,6 +539,13 @@ function ExamClient() {
         onOpenChange={setSettingsOpen}
         showExplanation={showExplanation}
         onChangeShowExplanation={setShowExplanationAndPersist}
+        shuffleOptions={shuffleOptions}
+        onChangeShuffleOptions={(v) => {
+          setShuffleOptions(v);
+          try {
+            window.localStorage.setItem("exam:shuffleOptions", v ? "1" : "0");
+          } catch {}
+        }}
       />
       <ExamResumeDialog
         open={resumeOpen}
