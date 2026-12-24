@@ -71,6 +71,8 @@ function WrongBookClient() {
   const [drillResult, setDrillResult] = useState<DrillResult | null>(null);
   const [roundCorrect, setRoundCorrect] = useState(0);
   const [roundWrongItems, setRoundWrongItems] = useState<DrillItem[]>([]);
+  // 一轮重练结束后的总结视图（显式状态：最后一题提交后仍先展示题目与解析）
+  const [showSummary, setShowSummary] = useState(false);
 
   const refreshEntries = useCallback(() => {
     setEntries(getUnmastered(bankParam, version));
@@ -135,6 +137,7 @@ function WrongBookClient() {
     setDrillResult(null);
     setRoundCorrect(0);
     setRoundWrongItems([]);
+    setShowSummary(false);
   }
 
   function startDrillAll() {
@@ -201,13 +204,7 @@ function WrongBookClient() {
   function handleDrillNext() {
     if (!drillList) return;
     if (drillIndex >= drillList.length - 1) {
-      // 一轮结束：刷新错题列表并退出重练
-      refreshEntries();
-      setDrillList(null);
-      setDrillIndex(0);
-      setDrillSelected([]);
-      setDrillSubmitted(false);
-      setDrillResult(null);
+      handleFinishRound();
       return;
     }
     setDrillIndex((i) => i + 1);
@@ -216,22 +213,32 @@ function WrongBookClient() {
     setDrillResult(null);
   }
 
+  /** 一轮重练完成：刷新错题列表并显示总结 */
+  function handleFinishRound() {
+    refreshEntries();
+    setShowSummary(true);
+  }
+
+  /** 退出重练视图 */
+  function exitDrill() {
+    setDrillList(null);
+    setDrillIndex(0);
+    setDrillSelected([]);
+    setDrillSubmitted(false);
+    setDrillResult(null);
+    setShowSummary(false);
+  }
+
   if (loading) return <div className="p-6">加载中...</div>;
 
   // ---------- 重练视图 ----------
   if (drillList && drillList.length > 0) {
     const item = drillList[drillIndex];
-    const finished = drillIndex === drillList.length - 1 && drillSubmitted;
+    const lastQuestion = drillIndex === drillList.length - 1;
     return (
       <div className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
         <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              refreshEntries();
-              setDrillList(null);
-            }}
-          >
+          <Button variant="outline" onClick={exitDrill}>
             返回错题本
           </Button>
           <div className="text-sm text-muted-foreground">
@@ -239,7 +246,7 @@ function WrongBookClient() {
           </div>
         </div>
 
-        {finished ? (
+        {showSummary ? (
           <Card>
             <CardContent className="space-y-3 p-6">
               <div className="text-lg font-semibold">本轮重练完成</div>
@@ -251,7 +258,7 @@ function WrongBookClient() {
                 {roundWrongItems.length > 0 ? (
                   <Button onClick={() => startDrill(roundWrongItems)}>只练答错的（{roundWrongItems.length} 题）</Button>
                 ) : null}
-                <Button variant="outline" onClick={() => { refreshEntries(); setDrillList(null); }}>
+                <Button variant="outline" onClick={exitDrill}>
                   返回错题本
                 </Button>
               </div>
@@ -276,12 +283,12 @@ function WrongBookClient() {
           </>
         )}
 
-        {!finished ? (
+        {!showSummary ? (
           <div className="fixed left-0 right-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/60" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <div className="container mx-auto max-w-4xl px-4 py-2">
               {drillSubmitted ? (
-                <Button className="w-full" onClick={handleDrillNext}>
-                  {drillIndex === drillList.length - 1 ? "完成重练" : "下一题"}
+                <Button className="w-full" onClick={lastQuestion ? handleFinishRound : handleDrillNext}>
+                  {lastQuestion ? "完成重练" : "下一题"}
                 </Button>
               ) : null}
             </div>
