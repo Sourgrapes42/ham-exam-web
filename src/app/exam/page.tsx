@@ -6,7 +6,8 @@ import { loadQuestionsWithVersion, shuffle, type QuestionBank } from "@/lib/load
 import type { QuestionVersionId } from "@/types/question-bank";
 import type { QuestionItem } from "@/types/question";
 import { QuestionCard } from "@/components/exam/question-card";
-import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { EdgeToast } from "@/components/common/EdgeToast";
+import { SwipeDeck } from "@/components/common/SwipeDeck";
 import { initCloudSync } from "@/lib/cloud-sync";
 import { Button } from "@/components/ui/button";
 import { Settings } from "lucide-react";
@@ -96,8 +97,16 @@ function ExamClient() {
     reset: resetExam,
   } = useExamStore();
 
-  // 移动端左右滑动切题（交卷后仍可滑动回看）
-  const swipeRef = useSwipeNavigation({ onSwipeLeft: nextQuestion, onSwipeRight: prevQuestion });
+  const [edgeTip, setEdgeTip] = useState<string | null>(null);
+  const edgeTimerRef = useRef<number | null>(null);
+  function showEdgeTip(message: string) {
+    setEdgeTip(message);
+    if (edgeTimerRef.current !== null) window.clearTimeout(edgeTimerRef.current);
+    edgeTimerRef.current = window.setTimeout(() => {
+      setEdgeTip(null);
+      edgeTimerRef.current = null;
+    }, 1400);
+  }
 
   const currentQuestion = useMemo(() => questions[currentIndex], [questions, currentIndex]);
   const answeredCount = useMemo(() => {
@@ -167,6 +176,10 @@ function ExamClient() {
     
     return () => {
       resetExam();
+      if (edgeTimerRef.current !== null) {
+        window.clearTimeout(edgeTimerRef.current);
+        edgeTimerRef.current = null;
+      }
     }
   }, [versionParam, bankParam, rule.minutes, rule.multiples, rule.singles, rule.total, startExam, loadSavedState, resetExam]);
 
@@ -354,7 +367,7 @@ function ExamClient() {
   if (!questions.length) return <div className="p-6" role="alert">题库暂不可用或为空</div>;
 
   return (
-    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-28 sm:pb-20">
+    <div className="container mx-auto overflow-x-hidden px-4 py-6 max-w-4xl space-y-4 pb-28 sm:pb-20">
       <QuestionProgressHeader
         percent={percent}
         right={
@@ -388,6 +401,13 @@ function ExamClient() {
         </div>
       </div>
 
+      <SwipeDeck
+        index={currentIndex}
+        totalCount={questions.length}
+        onPrev={prevQuestion}
+        onNext={nextQuestion}
+        onEdgeBlocked={showEdgeTip}
+      >
       <QuestionCard
         index={currentIndex}
         total={questions.length}
@@ -402,6 +422,7 @@ function ExamClient() {
       {finished && showExplanation ? (
         <ExplanationCard question={currentQuestion} />
       ) : null}
+      </SwipeDeck>
 
       <BottomBar
         statsNode={
@@ -534,6 +555,7 @@ function ExamClient() {
         flaggedCount={flaggedCount}
       />
 
+      <EdgeToast message={edgeTip} />
       <ExamSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

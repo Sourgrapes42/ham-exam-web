@@ -6,13 +6,15 @@ import { loadQuestionsWithVersion, type QuestionBank } from "@/lib/load-question
 import type { QuestionVersionId } from "@/types/question-bank";
 import type { QuestionItem } from "@/types/question";
 import { QuestionCard } from "@/components/exam/question-card";
+import { DrillAnswerCardSheet } from "@/components/drill/DrillAnswerCardSheet";
 import { Button } from "@/components/ui/button";
-import { Search, Settings } from "lucide-react";
+import { LayoutGrid, Search, Settings } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { BottomBar } from "@/components/exam/bottom-bar";
 import { useNoSiteFooter } from "@/hooks/useNoSiteFooter";
 import { useQuestionShortcuts } from "@/hooks/useQuestionShortcuts";
-import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { EdgeToast } from "@/components/common/EdgeToast";
+import { SwipeDeck } from "@/components/common/SwipeDeck";
 import { initCloudSync } from "@/lib/cloud-sync";
 import { QuestionProgressHeader } from "@/components/common/question-progress-header";
 import { PracticeResumeDialog } from "@/components/practice/PracticeResumeDialog";
@@ -44,6 +46,7 @@ function PracticeClient() {
   // Component-level UI state
   const [jumpInput, setJumpInput] = useState("");
   const [resumeOpen, setResumeOpen] = useState(false);
+  const [answerCardOpen, setAnswerCardOpen] = useState(false);
   const [pendingResume, setPendingResume] = useState<null | SavedState>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -78,7 +81,16 @@ function PracticeClient() {
   } = usePracticeStore();
 
   // 移动端左右滑动切题
-  const swipeRef = useSwipeNavigation({ onSwipeLeft: nextQuestion, onSwipeRight: prevQuestion });
+  const [edgeTip, setEdgeTip] = useState<string | null>(null);
+  const edgeTimerRef = useRef<number | null>(null);
+  function showEdgeTip(message: string) {
+    setEdgeTip(message);
+    if (edgeTimerRef.current !== null) window.clearTimeout(edgeTimerRef.current);
+    edgeTimerRef.current = window.setTimeout(() => {
+      setEdgeTip(null);
+      edgeTimerRef.current = null;
+    }, 1400);
+  }
 
   // Load questions for the bank
   useEffect(() => {
@@ -304,7 +316,7 @@ function PracticeClient() {
   if (!questions.length) return <div className="p-6">题库暂不可用或为空</div>;
 
   return (
-    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
+    <div className="container mx-auto overflow-x-hidden px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
       <PracticeResumeDialog
         open={resumeOpen}
         onOpenChange={setResumeOpen}
@@ -317,6 +329,15 @@ function PracticeClient() {
         percent={percent}
         right={
           <>
+              <Button
+                size="icon"
+                variant="outline"
+                aria-label="题目跳转"
+                title="题目跳转"
+                onClick={() => setAnswerCardOpen(true)}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
             {order === "sequential" ? (
               <Button
                 size="icon"
@@ -340,6 +361,7 @@ function PracticeClient() {
           </>
         }
       />
+      <EdgeToast message={edgeTip} />
       <PracticeSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
@@ -361,6 +383,23 @@ function PracticeClient() {
         onJump={handleJump}
       />
 
+      <DrillAnswerCardSheet
+        open={answerCardOpen}
+        onOpenChange={setAnswerCardOpen}
+        questions={questions}
+        currentIndex={currentIndex}
+        answers={answers}
+        onJumpTo={jumpToQuestion}
+        keyOf={getKeyByStrategy}
+      />
+
+      <SwipeDeck
+        index={currentIndex}
+        totalCount={questions.length}
+        onPrev={prevQuestion}
+        onNext={nextQuestion}
+        onEdgeBlocked={showEdgeTip}
+      >
       <QuestionCard
         index={currentIndex}
         total={questions.length}
@@ -373,6 +412,7 @@ function PracticeClient() {
       {showExplanation ? (
         <ExplanationCard question={currentQuestion} />
       ) : null}
+      </SwipeDeck>
 
       <BottomBar
         statsNode={

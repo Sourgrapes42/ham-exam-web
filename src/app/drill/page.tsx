@@ -11,6 +11,8 @@ import { DrillQuestionCard } from "@/components/drill/DrillQuestionCard";
 import { DrillResumeDialog } from "@/components/drill/DrillResumeDialog";
 import { DrillSettingsDialog } from "@/components/drill/DrillSettingsDialog";
 import { DrillAnswerCardSheet } from "@/components/drill/DrillAnswerCardSheet";
+import { EdgeToast } from "@/components/common/EdgeToast";
+import { SwipeDeck } from "@/components/common/SwipeDeck";
 import { QuestionProgressHeader } from "@/components/common/question-progress-header";
 import { ExplanationCard } from "@/components/common/ExplanationCard";
 import { BottomBar } from "@/components/exam/bottom-bar";
@@ -18,7 +20,6 @@ import { MessageDialog } from "@/components/common/MessageDialog";
 import { Button } from "@/components/ui/button";
 import { useNoSiteFooter } from "@/hooks/useNoSiteFooter";
 import { useQuestionShortcuts } from "@/hooks/useQuestionShortcuts";
-import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { questionKey } from "@/lib/question-key";
 import {
   judgeAnswer,
@@ -99,6 +100,16 @@ function DrillClient() {
     reset,
   } = useDrillStore();
 
+  const [edgeTip, setEdgeTip] = useState<string | null>(null);
+  const edgeTimerRef = useRef<number | null>(null);
+  function showEdgeTip(message: string) {
+    setEdgeTip(message);
+    if (edgeTimerRef.current !== null) window.clearTimeout(edgeTimerRef.current);
+    edgeTimerRef.current = window.setTimeout(() => {
+      setEdgeTip(null);
+      edgeTimerRef.current = null;
+    }, 1400);
+  }
   // 滑动切题：先取消"答对自动下一题"计时器，避免连续跳两题
   function cancelAutoNextTimer() {
     if (autoNextTimerRef.current !== null) {
@@ -106,16 +117,6 @@ function DrillClient() {
       autoNextTimerRef.current = null;
     }
   }
-  const swipeRef = useSwipeNavigation({
-    onSwipeLeft: () => {
-      cancelAutoNextTimer();
-      nextQuestion();
-    },
-    onSwipeRight: () => {
-      cancelAutoNextTimer();
-      prevQuestion();
-    },
-  });
 
   // 全库题目 → 下标映射（key 稳定基于全库位置）
   const indexOfAll = useMemo(() => {
@@ -169,6 +170,10 @@ function DrillClient() {
       if (autoNextTimerRef.current !== null) {
         window.clearTimeout(autoNextTimerRef.current);
         autoNextTimerRef.current = null;
+      }
+      if (edgeTimerRef.current !== null) {
+        window.clearTimeout(edgeTimerRef.current);
+        edgeTimerRef.current = null;
       }
     };
   }, [version, bankParam, loadBank, startRound, applyFavorites, reset]);
@@ -404,7 +409,7 @@ function DrillClient() {
   if (!questions.length) return <div className="p-6">题库暂不可用或为空</div>;
 
   return (
-    <div ref={swipeRef} className="container mx-auto px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
+    <div className="container mx-auto overflow-x-hidden px-4 py-6 max-w-4xl space-y-4 pb-24 sm:pb-20">
       <DrillResumeDialog
         open={resumeOpen}
         onOpenChange={setResumeOpen}
@@ -453,6 +458,7 @@ function DrillClient() {
           </>
         }
       />
+      <EdgeToast message={edgeTip} />
       <DrillSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
@@ -486,6 +492,19 @@ function DrillClient() {
         keyOf={keyOfAll}
       />
 
+      <SwipeDeck
+        index={currentIndex}
+        totalCount={questions.length}
+        onPrev={() => {
+          cancelAutoNextTimer();
+          prevQuestion();
+        }}
+        onNext={() => {
+          cancelAutoNextTimer();
+          nextQuestion();
+        }}
+        onEdgeBlocked={showEdgeTip}
+      >
       <DrillQuestionCard
         index={currentIndex}
         total={questions.length}
@@ -501,6 +520,7 @@ function DrillClient() {
       />
 
       {submitted ? <ExplanationCard question={currentQuestion} /> : null}
+      </SwipeDeck>
 
       <BottomBar
         statsNode={
